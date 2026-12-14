@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Smart Clock Dashboard - 2026000680</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+
+    header .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .big-value {
+      font-size: 2.1rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .sub-value {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    input[type="time"],
+    input[type="date"],
+    input[type="text"],
+    input[type="number"] {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    button {
+      background: var(--primary);
+      color: #0f172a;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+      color: #fff;
+    }
+
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    button.secondary:hover {
+      background: #475569;
+    }
+
+    button.accent {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .status-bar {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>⏰ IoT Smart Clock Dashboard</h1>
+        <p class="sub-value">NodeMCU v3 (ESP8266) · Wi-Fi: 403CLASS</p>
+      </div>
+      <span class="badge">학번: 2026000680</span>
+    </header>
+
+    <!-- 실시간 시계 및 온습도 상태 -->
+    <div class="grid">
+      <div class="card">
+        <h2>🕒 현재 시각 (NTP 동기화)</h2>
+        <div class="big-value" id="clock-time">--:--:--</div>
+        <div class="sub-value" id="clock-date">----년 --월 --일</div>
+      </div>
+
+      <div class="card">
+        <h2>🌡️ 실내 온도 (DHT11)</h2>
+        <div class="big-value" id="sensor-temp">--.- °C</div>
+        <div class="sub-value">실시간 센서 측정값</div>
+      </div>
+
+      <div class="card">
+        <h2>💧 실내 습도 (DHT11)</h2>
+        <div class="big-value" id="sensor-humi">--.- %</div>
+        <div class="sub-value">실시간 센서 측정값</div>
+      </div>
+    </div>
+
+    <!-- 알람 설정 -->
+    <div class="card">
+      <h2>🔔 알람 설정</h2>
+      <div class="row">
+        <input type="time" id="alarm-time" value="08:00" />
+        <button onclick="setAlarm()">알람 저장</button>
+        <button class="danger" onclick="clearAlarm()">알람 해제</button>
+      </div>
+      <div class="sub-value" id="alarm-status">현재 설정된 알람: 없음</div>
+    </div>
+
+    <!-- 뽀모도로 타이머 -->
+    <div class="card">
+      <h2>🍅 뽀모도로 집중 타이머</h2>
+      <div class="big-value" id="pomo-display">25:00</div>
+      <div class="row">
+        <button class="accent" onclick="controlPomodoro('start')">시작 (25분)</button>
+        <button class="secondary" onclick="controlPomodoro('break')">휴식 (5분)</button>
+        <button class="danger" onclick="controlPomodoro('stop')">정지/초기화</button>
+      </div>
+    </div>
+
+    <!-- D-Day 설정 -->
+    <div class="card">
+      <h2>📅 D-Day 카운터</h2>
+      <div class="row">
+        <input type="text" id="dday-title" placeholder="목표 이름 (예: 기말고사)" />
+        <input type="date" id="dday-date" />
+        <button onclick="setDday()">D-Day 등록</button>
+      </div>
+      <div class="sub-value" id="dday-status">설정된 D-Day가 없습니다.</div>
+    </div>
+
+    <!-- 하드웨어 원격 제어 -->
+    <div class="card">
+      <h2>🎛️ 하드웨어 제어 (I2C LCD & Buzzer)</h2>
+      <div class="row">
+        <button class="secondary" onclick="toggleBacklight(1)">LCD 백라이트 켜기</button>
+        <button class="secondary" onclick="toggleBacklight(0)">LCD 백라이트 끄기</button>
+        <button onclick="testBuzzer()">부저 알림 테스트</button>
+      </div>
+    </div>
+
+    <div class="status-bar" id="sys-msg">ESP8266 로컬 웹 서버 연동 대기 중...</div>
+  </div>
+
+  <script>
+    function showMsg(msg) {
+      document.getElementById("sys-msg").textContent = msg;
+    }
+
+    // 브라우저 로컬 시계 표시 (보드 응답 전 기본 표시)
+    function updateLocalClock() {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(" ")[0];
+      const dateStr = `${now.getFullYear()}년 ${String(now.getMonth() + 1).padStart(2, "0")}월 ${String(now.getDate()).padStart(2, "0")}일`;
+      document.getElementById("clock-time").textContent = timeStr;
+      document.getElementById("clock-date").textContent = dateStr;
+    }
+    setInterval(updateLocalClock, 1000);
+    updateLocalClock();
+
+    // ESP8266 보드 상태(/status) 주기적 조회
+    async function fetchStatus() {
+      try {
+        const res = await fetch("/status");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.temp !== undefined) document.getElementById("sensor-temp").textContent = `${data.temp} °C`;
+        if (data.humi !== undefined) document.getElementById("sensor-humi").textContent = `${data.humi} %`;
+        if (data.alarm !== undefined) document.getElementById("alarm-status").textContent = `현재 설정된 알람: ${data.alarm}`;
+        if (data.pomo !== undefined) document.getElementById("pomo-display").textContent = data.pomo;
+        if (data.dday !== undefined) document.getElementById("dday-status").textContent = data.dday;
+        showMsg("ESP8266 보드와 정상 연결됨");
+      } catch (e) {
+        // GitHub 등에서 정적 HTML로 미리보기할 경우 로컬 시계만 동작
+      }
+    }
+    setInterval(fetchStatus, 2000);
+    fetchStatus();
+
+    async function setAlarm() {
+      const time = document.getElementById("alarm-time").value;
+      if (!time) return;
+      document.getElementById("alarm-status").textContent = `현재 설정된 알람: ${time}`;
+      showMsg(`알람이 ${time}으로 설정되었습니다.`);
+      await fetch(`/alarm?time=${encodeURIComponent(time)}`).catch(() => {});
+    }
+
+    async function clearAlarm() {
+      document.getElementById("alarm-status").textContent = "현재 설정된 알람: 없음";
+      showMsg("알람이 해제되었습니다.");
+      await fetch("/alarm?clear=1").catch(() => {});
+    }
+
+    async function controlPomodoro(action) {
+      if (action === "start") document.getElementById("pomo-display").textContent = "25:00";
+      if (action === "break") document.getElementById("pomo-display").textContent = "05:00";
+      if (action === "stop") document.getElementById("pomo-display").textContent = "25:00";
+      showMsg(`뽀모도로 명령 전송: ${action}`);
+      await fetch(`/pomodoro?cmd=${action}`).catch(() => {});
+    }
+
+    async function setDday() {
+      const title = document.getElementById("dday-title").value || "목표일";
+      const dateVal = document.getElementById("dday-date").value;
+      if (!dateVal) return;
+      const target = new Date(dateVal);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      const label = diff === 0 ? "D-Day" : diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
+      const summary = `${title} (${dateVal}) → ${label}`;
+      document.getElementById("dday-status").textContent = summary;
+      showMsg(`D-Day 설정 완료: ${summary}`);
+      await fetch(`/dday?title=${encodeURIComponent(title)}&date=${dateVal}`).catch(() => {});
+    }
+
+    async function toggleBacklight(state) {
+      showMsg(state ? "LCD 백라이트 켜기 요청" : "LCD 백라이트 끄기 요청");
+      await fetch(`/lcd?backlight=${state}`).catch(() => {});
+    }
+
+    async function testBuzzer() {
+      showMsg("부저 알림 테스트 신호 전송");
+      await fetch("/buzzer?test=1").catch(() => {});
+    }
+  </script>
+</body>
+</html>
